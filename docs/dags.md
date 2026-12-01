@@ -1,127 +1,174 @@
-# Causal structures
+# Competing causal structures
 
-Exposure: family income-to-poverty ratio (`INDFMPIR`)
-Outcome: serum PFOS concentration, log-transformed
+Four self-made DAGs about how socioeconomic position relates to serum PFOS.
+They are deliberately simple: the point is to show how Bayesian hypothesis
+tests can rule some out, and how much that depends on the prior, not to settle
+the PFAS literature (see `docs/project_plan.md` for why).
 
-Each DAG below is a different belief about how these variables relate. Paste
-the code block into [dagitty.net/dags.html](https://dagitty.net/dags.html) to
-draw it and read off the minimal sufficient adjustment set, then copy that set
-into `ADJUSTMENT_SETS` in `src/config.py`.
+Paste any code block into [dagitty.net/dags.html](https://dagitty.net/dags.html)
+to draw it. The "Testable implications" panel on the right lists every
+conditional independence the DAG implies. Screenshot that panel for each DAG
+for the appendix.
 
-Fill in the justification column as you read papers. Each arrow needs a reason
-you can defend in Q&A, and "it seemed plausible" is not one.
+## Variables
 
----
+| Node | Data column | Meaning |
+|---|---|---|
+| Age | `age` (`RIDAGEYR`) | years, 20–80 (80 = 80 and over) |
+| Sex | `sex` (`RIAGENDR`) | entered in models as `female` |
+| Race | `race_eth` (`RIDRETH3`) | six categories, reference = non-Hispanic White |
+| Education | `education` (`DMDEDUC2`) | 1 (less than 9th grade) to 5 (college graduate) |
+| Income | `income_poverty` (`INDFMPIR`) | family income ÷ poverty line, capped at 5 |
+| PFOS | `log_pfos` (log of `LBXNFOS`) | serum linear PFOS, log scale |
 
-## DAG A — socioeconomic position as a proximal cause
+## The shared part
 
-Income affects exposure through where you live, what you drink, what you eat,
-and what products you use. Age, sex and race/ethnicity are common causes of
-both income and exposure. Water source and diet lie *on* the causal pathway,
-so they are mediators and must not be adjusted for.
+All four DAGs agree on these arrows. Only the arrows *into PFOS from
+Education and Income* differ.
+
+- Age, Sex and Race each affect Education and Income (cohort differences in
+  schooling, the pay gap, structural barriers).
+- Education affects Income.
+- Age, Sex and Race each affect PFOS directly. Age stands for years of
+  accumulation, sex for loss routes such as menstruation and breastfeeding,
+  and race for residential and dietary patterns not captured by income.
+
+## The four DAGs
+
+| DAG | Story | Education → PFOS | Income → PFOS |
+|---|---|:-:|:-:|
+| 1 | Socioeconomic position doesn't matter | no | no |
+| 2 | Both matter | yes | yes |
+| 3 | Education matters only through income | no | yes |
+| 4 | Education matters, income doesn't | yes | no |
+
+### DAG 1: socioeconomic position doesn't matter
 
 ```
 dag {
-  Income [exposure]
-  PFOS [outcome]
+  Age -> Education
+  Sex -> Education
+  Race -> Education
   Age -> Income
-  Age -> PFOS
-  Sex -> PFOS
   Sex -> Income
   Race -> Income
-  Race -> PFOS
-  Income -> WaterSource
-  Income -> Diet
-  WaterSource -> PFOS
-  Diet -> PFOS
-  WaterSource [unobserved]
-}
-```
-
-Expected minimal adjustment set: Age, Sex, Race
-
----
-
-## DAG B — race as upstream of socioeconomic position
-
-Structural factors shape residential and occupational exposure and also shape
-income and education. Here race is not a parallel confounder but a cause of
-socioeconomic position. The income coefficient answers a different question,
-and the race coefficient from DAG A's model is not interpretable as a causal
-effect (see the Table 2 fallacy demo in `dag_models.py`).
-
-```
-dag {
-  Income [exposure]
-  PFOS [outcome]
-  Race -> Income
-  Race -> Education
-  Race -> Residence
   Education -> Income
-  Residence -> WaterSource
-  Residence -> PFOS
-  Income -> WaterSource
-  WaterSource -> PFOS
-  Age -> Income
   Age -> PFOS
   Sex -> PFOS
-  WaterSource [unobserved]
-  Residence [unobserved]
+  Race -> PFOS
 }
 ```
 
-Expected minimal adjustment set: differs from A — read it off dagitty rather
-than guessing.
-
----
-
-## DAG C — kidney function included
-
-PFAS are cleared renally, so reduced kidney function raises serum
-concentrations. But PFAS may also damage the kidney. If eGFR is a mediator or
-a collider rather than a confounder, adjusting for it introduces bias instead
-of removing it. This is a live disagreement in the PFAS literature and the
-sharpest illustration of collider bias in the set.
+### DAG 2: both matter
 
 ```
 dag {
-  Income [exposure]
-  PFOS [outcome]
+  Age -> Education
+  Sex -> Education
+  Race -> Education
   Age -> Income
-  Age -> PFOS
-  Age -> eGFR
-  Sex -> PFOS
+  Sex -> Income
   Race -> Income
+  Education -> Income
+  Age -> PFOS
+  Sex -> PFOS
+  Race -> PFOS
+  Education -> PFOS
+  Income -> PFOS
+}
+```
+
+### DAG 3: education works only through income
+
+```
+dag {
+  Age -> Education
+  Sex -> Education
+  Race -> Education
+  Age -> Income
+  Sex -> Income
+  Race -> Income
+  Education -> Income
+  Age -> PFOS
+  Sex -> PFOS
   Race -> PFOS
   Income -> PFOS
-  PFOS -> eGFR
-  eGFR -> PFOS
 }
 ```
 
-Note: the last two arrows form a cycle, which a DAG cannot contain. That is
-itself the point — resolving it forces you to commit to a direction, or to
-separate serum PFOS at time of measurement from cumulative exposure. Decide
-which and say so.
+### DAG 4: education is what matters
 
----
+```
+dag {
+  Age -> Education
+  Sex -> Education
+  Race -> Education
+  Age -> Income
+  Sex -> Income
+  Race -> Income
+  Education -> Income
+  Age -> PFOS
+  Sex -> PFOS
+  Race -> PFOS
+  Education -> PFOS
+}
+```
 
-## Reading notes
+## What each DAG predicts, and how we test it
 
-One row per paper. The disagreements between these rows are your DAGs.
+A missing arrow is a claim: two variables should carry no information about
+each other once the right other variables are held fixed. Each claim is a
+test that one regression coefficient equals zero.
 
-| Paper | Exposure | Outcome | Adjusted for | Stated justification | Notes |
-|---|---|---|---|---|---|
-| | | | | | |
-| | | | | | |
-| | | | | | |
+| Test | Regression | Coefficient | If it is zero... | If it is not zero... |
+|---|---|---|---|---|
+| T1 | `log_pfos ~ income + age + female + race` | income | consistent with DAG 1 | DAG 1 ruled out |
+| T2 | `log_pfos ~ income + education + age + female + race` | education | consistent with DAG 3 | DAG 3 ruled out |
+| T3 | same as T2 | income | consistent with DAG 4 | DAG 4 ruled out |
 
----
+Why these hold, in plain words:
 
-## The unmeasured-mediator problem
+- **T1 / DAG 1.** In DAG 1, income and PFOS are related only because they
+  share causes (age, sex, race, and education through those). Holding age, sex
+  and race fixed blocks every one of those routes. Education does not need to
+  be in the model: its only route to PFOS runs back through age, sex and race,
+  which are already held fixed. So DAG 1 says the income coefficient in T1 is
+  zero. DAG 1 also implies education ⟂ PFOS | age, sex, race. That is a
+  redundant check and is left out to keep the project small.
+- **T2 / DAG 3.** In DAG 3, education reaches PFOS only through income. Hold
+  income fixed and that route is cut, so the education coefficient is zero.
+- **T3 / DAG 4.** In DAG 4, income is related to PFOS only because education
+  (and the demographics) cause both. Hold education fixed and the income
+  coefficient is zero.
+- **DAG 2** has every arrow into PFOS, so it predicts no zero coefficient and
+  cannot be ruled out by these tests. It "survives by default" when the
+  others fail, which is weaker evidence than surviving a test it could have
+  failed. Say this in Q&A if asked.
 
-Drinking water is a dominant PFAS exposure route and NHANES does not measure
-it. No adjustment set recovers a clean causal effect when the main pathway is
-unobserved. Say this plainly in the conclusion: it is a stronger finding than a
-confident number would be, and it comes from field experience rather than a
-textbook.
+How the verdicts combine: each test can rule out one DAG. A test whose
+coefficient is clearly nonzero rules out its DAG. A test whose coefficient is
+clearly zero supports its DAG. A test that is inconclusive leaves it
+undetermined.
+
+## Implications the tests don't use
+
+dagitty will also list implications shared by all four DAGs, mainly that Age,
+Sex and Race are mutually independent (nothing in the graphs connects them).
+Shared implications can't help choose between the DAGs, so they aren't tested.
+They are also probably false in this sample: for example, the Hispanic and
+Asian adults in NHANES are on average younger than the non-Hispanic White
+adults. That is a known simplification of the shared part, not of any one
+DAG. It doesn't affect T1–T3, because all three tests hold Age, Sex and Race
+fixed.
+
+## Simplifications to state openly
+
+- Education enters the regressions as a number from 1 to 5, which assumes
+  each step up is worth the same.
+- Models are unweighted, so they describe the NHANES sample, not the US
+  population. The survey-weighted analysis is a separate, validated part of
+  the repository.
+- Drinking water, a major PFAS route, is not measured. Any association that
+  survives could run through it, or through another unmeasured common cause.
+- Markov equivalence: some DAGs make exactly the same predictions and cannot
+  be separated by any data. That slide comes later in the plan.

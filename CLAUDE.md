@@ -110,6 +110,7 @@ pip install -r requirements.txt
 python src/download_data.py     # fetch DEMO and PFAS from the CDC
 python src/build_database.py    # merge, filter to adults, write data/nhanes.db
 python src/validate.py          # reproduce CDC table rows
+python src/frequentist_tests.py # OLS baseline for the DAG tests
 python src/run_analysis.py      # legacy weighting + DAG comparison
 ```
 
