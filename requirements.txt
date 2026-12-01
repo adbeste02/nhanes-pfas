@@ -6,6 +6,6 @@ requests>=2.31
 matplotlib>=3.7
 jupyter>=1.0
 
-# Optional, only if you add a Bayesian component:
-# pymc>=5.0
-# arviz>=0.17
+# Bayesian analysis
+pymc>=5.0
+arviz>=0.17
