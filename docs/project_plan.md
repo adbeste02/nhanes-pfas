@@ -48,10 +48,10 @@ conclusions from Bayesian hypothesis tests depend on the choice of prior?
 |---|---|---|
 | Data pipeline, merge, SQLite | `data/nhanes.db` | done |
 | Weighted estimates, CDC validation | `output/validation_table.csv` | done |
-| Specify 4 DAGs; list implied independencies | `docs/dags.md`, dagitty screenshots | written; screenshots todo |
-| Frequentist baseline per test | `output/frequentist_tests.csv` | code written; run locally |
-| PyMC models + convergence diagnostics | trace plots, `az.summary` tables | todo |
-| Savage–Dickey Bayes factors | `output/bayes_factors.csv` | todo |
+| Specify 5 DAGs (4 + an age "control"); list implied independencies | `docs/dags.md`, dagitty screenshots | written; screenshots todo |
+| Frequentist baseline per test | `output/frequentist_tests.csv` | done (T1–T3); rerun for T4 |
+| PyMC models + convergence diagnostics | `output/figures/trace_T*.png`, `output/bayes_diagnostics.csv` | code written; run locally |
+| Savage–Dickey Bayes factors | `output/bayes_factors.csv` | code written; run locally |
 | Prior sensitivity (width sweep, skeptical, optimistic, 50% data) | `output/prior_sensitivity.csv`, figures | todo |
 | Markov equivalence illustration | one slide | todo |
 | Optional: LOO comparison | appendix table | optional |

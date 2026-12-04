@@ -68,13 +68,23 @@ RACE_LABELS = {
 # The tests. Each one is "this coefficient is zero", implied by one DAG.
 # ---------------------------------------------------------------------------
 
+# Predictor sets. `race_eth` expands to one indicator per non-reference group.
+REDUCED = ["income_z", "age_z", "female", "race_eth"]
+FULL = ["income_z", "education_z", "age_z", "female", "race_eth"]
+
+
+def _formula(predictors: list[str]) -> str:
+    terms = [RACE_TERM if p == "race_eth" else p for p in predictors]
+    return "log_pfos ~ " + " + ".join(terms)
+
+
 TESTS = [
     {
         "test": "T1",
         "dag": "DAG 1",
         "dag_story": "socioeconomic position doesn't matter",
         "claim": "PFOS independent of income given age, sex, race",
-        "formula": f"log_pfos ~ income_z + age_z + female + {RACE_TERM}",
+        "predictors": REDUCED,
         "coef": "income_z",
     },
     {
@@ -82,7 +92,7 @@ TESTS = [
         "dag": "DAG 3",
         "dag_story": "education works only through income",
         "claim": "PFOS independent of education given income, age, sex, race",
-        "formula": f"log_pfos ~ income_z + education_z + age_z + female + {RACE_TERM}",
+        "predictors": FULL,
         "coef": "education_z",
     },
     {
@@ -90,10 +100,22 @@ TESTS = [
         "dag": "DAG 4",
         "dag_story": "education is what matters",
         "claim": "PFOS independent of income given education, age, sex, race",
-        "formula": f"log_pfos ~ income_z + education_z + age_z + female + {RACE_TERM}",
+        "predictors": FULL,
         "coef": "income_z",
     },
+    {
+        # A deliberate "control" DAG we expect to fail: see docs/dags.md.
+        "test": "T4",
+        "dag": "DAG 5",
+        "dag_story": "age doesn't matter directly",
+        "claim": "PFOS independent of age given education, income, sex, race",
+        "predictors": FULL,
+        "coef": "age_z",
+    },
 ]
+for _t in TESTS:
+    _t["formula"] = _formula(_t["predictors"])
+
 # DAG 2 ("both matter") has every arrow into PFOS, so it implies no zero
 # coefficient and none of these tests can rule it out.
 
@@ -144,6 +166,25 @@ def load_sample(db_path: Path = DB_PATH, verbose: bool = True) -> pd.DataFrame:
         df[z] = (df[col] - df[col].mean()) / df[col].std()
 
     return df.reset_index(drop=True)
+
+
+def design_matrix(df: pd.DataFrame, predictors: list[str]) -> pd.DataFrame:
+    """
+    Numeric predictor matrix for PyMC (which doesn't read formulas).
+
+    Same columns as the OLS formula: `race_eth` becomes one 0/1 indicator per
+    group other than the reference (non-Hispanic White), named race_1,
+    race_2, ... by NHANES code. No intercept column; the model adds its own.
+    """
+    cols = {}
+    for p in predictors:
+        if p == "race_eth":
+            for code in sorted(RACE_LABELS):
+                if code != 3:
+                    cols[f"race_{code}"] = (df["race_eth"] == code).astype(float)
+        else:
+            cols[p] = df[p].astype(float)
+    return pd.DataFrame(cols, index=df.index)
 
 
 def sd_of(df: pd.DataFrame, z_col: str) -> float:

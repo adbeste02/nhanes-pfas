@@ -1,6 +1,6 @@
 # Competing causal structures
 
-Four self-made DAGs about how socioeconomic position relates to serum PFOS.
+Five self-made DAGs about how socioeconomic position relates to serum PFOS.
 They are deliberately simple: the point is to show how Bayesian hypothesis
 tests can rule some out, and how much that depends on the prior, not to settle
 the PFAS literature (see `docs/project_plan.md` for why).
@@ -23,8 +23,10 @@ for the appendix.
 
 ## The shared part
 
-All four DAGs agree on these arrows. Only the arrows *into PFOS from
-Education and Income* differ.
+DAGs 1–4 agree on these arrows and differ only in the arrows *into PFOS from
+Education and Income*. DAG 5 is a deliberate "control": it drops one of
+the shared arrows (Age → PFOS) that we have strong outside reason to believe
+in.
 
 - Age, Sex and Race each affect Education and Income (cohort differences in
   schooling, the pay gap, structural barriers).
@@ -33,14 +35,15 @@ Education and Income* differ.
   accumulation, sex for loss routes such as menstruation and breastfeeding,
   and race for residential and dietary patterns not captured by income.
 
-## The four DAGs
+## The five DAGs
 
-| DAG | Story | Education → PFOS | Income → PFOS |
-|---|---|:-:|:-:|
-| 1 | Socioeconomic position doesn't matter | no | no |
-| 2 | Both matter | yes | yes |
-| 3 | Education matters only through income | no | yes |
-| 4 | Education matters, income doesn't | yes | no |
+| DAG | Story | Education → PFOS | Income → PFOS | Age → PFOS |
+|---|---|:-:|:-:|:-:|
+| 1 | Socioeconomic position doesn't matter | no | no | yes |
+| 2 | Both matter | yes | yes | yes |
+| 3 | Education matters only through income | no | yes | yes |
+| 4 | Education matters, income doesn't | yes | no | yes |
+| 5 | Age doesn't matter directly | yes | yes | **no** |
 
 ### DAG 1: socioeconomic position doesn't matter
 
@@ -114,6 +117,32 @@ dag {
 }
 ```
 
+### DAG 5: age doesn't matter directly
+
+DAG 2 without the Age → PFOS arrow. The story: older people only have more
+PFOS because of their education, income, sex or race, not because of the
+years they have had to accumulate it. PFOS stays in the body for years and
+US exposure was much higher before the early-2000s phase-out, so this should
+fail badly. It is here on purpose, as a check that the method can rule a DAG
+out when the data clearly contradict it, and to show how to report a Bayes
+factor that is too large to estimate precisely.
+
+```
+dag {
+  Age -> Education
+  Sex -> Education
+  Race -> Education
+  Age -> Income
+  Sex -> Income
+  Race -> Income
+  Education -> Income
+  Sex -> PFOS
+  Race -> PFOS
+  Education -> PFOS
+  Income -> PFOS
+}
+```
+
 ## What each DAG predicts, and how we test it
 
 A missing arrow is a claim: two variables should carry no information about
@@ -125,6 +154,7 @@ test that one regression coefficient equals zero.
 | T1 | `log_pfos ~ income + age + female + race` | income | consistent with DAG 1 | DAG 1 ruled out |
 | T2 | `log_pfos ~ income + education + age + female + race` | education | consistent with DAG 3 | DAG 3 ruled out |
 | T3 | same as T2 | income | consistent with DAG 4 | DAG 4 ruled out |
+| T4 | same as T2 | age | consistent with DAG 5 | DAG 5 ruled out |
 
 Why these hold, in plain words:
 
@@ -140,6 +170,13 @@ Why these hold, in plain words:
 - **T3 / DAG 4.** In DAG 4, income is related to PFOS only because education
   (and the demographics) cause both. Hold education fixed and the income
   coefficient is zero.
+- **T4 / DAG 5.** In DAG 5, age reaches PFOS only through education and
+  income. Hold those fixed (along with sex and race) and the age coefficient
+  is zero. A subtlety worth knowing for Q&A: education and income are
+  *colliders* on paths like Age → Education ← Sex → PFOS, and holding a
+  collider fixed can open a path instead of closing it. Here it doesn't
+  matter, because sex and race are also held fixed, which closes those paths
+  again. Check that dagitty lists this implication.
 - **DAG 2** has every arrow into PFOS, so it predicts no zero coefficient and
   cannot be ruled out by these tests. It "survives by default" when the
   others fail, which is weaker evidence than surviving a test it could have
@@ -152,14 +189,14 @@ undetermined.
 
 ## Implications the tests don't use
 
-dagitty will also list implications shared by all four DAGs, mainly that Age,
+dagitty will also list implications shared by all five DAGs, mainly that Age,
 Sex and Race are mutually independent (nothing in the graphs connects them).
 Shared implications can't help choose between the DAGs, so they aren't tested.
 They are also probably false in this sample: for example, the Hispanic and
 Asian adults in NHANES are on average younger than the non-Hispanic White
 adults. That is a known simplification of the shared part, not of any one
-DAG. It doesn't affect T1–T3, because all three tests hold Age, Sex and Race
-fixed.
+DAG. It doesn't affect the tests, because every test model includes Age, Sex
+and Race.
 
 ## Simplifications to state openly
 

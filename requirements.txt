@@ -8,4 +8,4 @@ jupyter>=1.0
 
 # Bayesian analysis
 pymc>=5.0
-arviz>=0.17
+arviz>=0.17,<1.0   # 1.0 rewrote the API; code targets 0.x
