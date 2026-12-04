@@ -1,0 +1,3 @@
+dag,adjusted_for,n,beta,se,ci_low,ci_high,pct_change_per_unit,excludes_zero,formula
+A_ses_proximal,"age, sex, race_eth",1401,0.03220869605165019,0.016407106520917727,5.1358180139182696e-05,0.0643660339231612,3.2733010118454864,True,log_pfos ~ income_poverty + age + C(sex) + C(race_eth)
+B_race_upstream,"age, sex",1401,0.04117967683217063,0.016219912457292287,0.009389232583485181,0.07297012108085607,4.203931904985536,True,log_pfos ~ income_poverty + age + C(sex)

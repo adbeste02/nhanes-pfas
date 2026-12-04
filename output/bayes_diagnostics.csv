@@ -1,0 +1,5 @@
+test,max_r_hat,min_ess_bulk,min_ess_tail,divergences,converged
+T1,1.0017,3695.6886,4871.2615,0,True
+T2,1.0009,3405.0767,4525.2598,0,True
+T3,1.0012,3385.2884,4672.1352,0,True
+T4,1.0022,3440.7033,4909.6722,0,True
