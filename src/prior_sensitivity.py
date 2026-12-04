@@ -203,7 +203,7 @@ def plot_bf_vs_width(table: pd.DataFrame, path: Path) -> None:
     ax.set_yticks([0.01, 0.1, 1, 10])
     ax.set_yticklabels(["100 : 1 for", "10 : 1 for", "even", "10 : 1 against"])
     ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-    ax.set_ylabel("Bayes factor: odds the data give for / against the DAG",
+    ax.set_ylabel("Bayes factor (odds for / against the DAG)",
                   color=TEXT, fontsize=10)
     ax.legend(frameon=False, fontsize=9, loc="lower left", labelcolor=TEXT)
 
@@ -211,7 +211,7 @@ def plot_bf_vs_width(table: pd.DataFrame, path: Path) -> None:
     fig.suptitle(title, x=0.02, ha="left", color=TEXT, fontsize=13, fontweight="bold")
     note = ("Lower = more support for the DAG. Wider priors push the Bayes factor "
             "toward 'no effect'\n(Lindley's paradox), even though the estimates "
-            "themselves don't change.")
+            "themselves barely change.")
     if bounded:
         names = ", ".join(f"{t['test']} ({t['dag']})" for t in bounded)
         note += (f"\nNot plotted: {names}, ruled out at more than 1,000 : 1 "
