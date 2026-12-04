@@ -162,7 +162,9 @@ def diagnostics(idata: az.InferenceData) -> dict:
       Want > 400.
     - Divergences flag places the sampler couldn't explore reliably. Want 0.
     """
-    summ = az.summary(idata, kind="diagnostics")
+    # round_to="none": the default rounds R-hat to 2 decimals, which would
+    # turn e.g. 1.006 into 1.01 and wrongly fail the < 1.01 check.
+    summ = az.summary(idata, kind="diagnostics", round_to="none")
     out = {
         "max_r_hat": float(summ["r_hat"].max()),
         "min_ess_bulk": float(summ["ess_bulk"].min()),
