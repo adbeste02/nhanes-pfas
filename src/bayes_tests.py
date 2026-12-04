@@ -4,6 +4,7 @@ Bayesian versions of the DAG tests (step 4 of the method plan).
 Run from the project root, after build_database.py:
     python src/bayes_tests.py            # full run (4 chains x 2000 draws)
     python src/bayes_tests.py --quick    # fewer draws, for checking it works
+    python src/bayes_tests.py --sampler nutpie   # faster; needs `pip install nutpie`
 
 For each test in dag_tests.TESTS this script:
   1. fits a Bayesian linear regression in PyMC,
@@ -99,12 +100,18 @@ def fit_test(
     tune: int = 1000,
     chains: int = 4,
     seed: int = SEED,
+    sampler: str = "pymc",
 ) -> az.InferenceData:
     """
     Fit the Bayesian regression for one test and return the posterior draws.
 
     The tested coefficient gets its own variable, `b_<name>` (e.g.
     `b_income_z`), so its prior can be changed without touching the others.
+
+    `sampler` picks the NUTS implementation. "pymc" is the default. "nutpie"
+    runs the same algorithm on the same model but compiles it without a C
+    compiler, which is much faster on a Windows machine without g++. The
+    results should agree up to Monte Carlo noise.
     """
     X = design_matrix(df, test["predictors"])
     tested = test["coef"]
@@ -125,7 +132,7 @@ def fit_test(
 
         idata = pm.sample(
             draws=draws, tune=tune, chains=chains, target_accept=0.9,
-            random_seed=seed, progressbar=False,
+            random_seed=seed, progressbar=False, nuts_sampler=sampler,
         )
     return idata
 
@@ -285,6 +292,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     parser.add_argument("--quick", action="store_true",
                         help="500 draws per chain: checks the code, not for results")
+    parser.add_argument("--sampler", default="pymc", choices=["pymc", "nutpie"],
+                        help="NUTS implementation (nutpie is faster without g++)")
     args = parser.parse_args()
     draws, tune = (500, 500) if args.quick else (2000, 1000)
 
@@ -298,7 +307,7 @@ def main() -> None:
     results, diags = [], []
     for test in TESTS:
         print(f"\nSampling {test['test']} ({test['dag']}: {test['dag_story']}) ...")
-        idata = fit_test(df, test, draws=draws, tune=tune)
+        idata = fit_test(df, test, draws=draws, tune=tune, sampler=args.sampler)
 
         d = diagnostics(idata)
         diags.append({"test": test["test"], **d})

@@ -112,12 +112,14 @@ python src/build_database.py    # merge, filter to adults, write data/nhanes.db
 python src/validate.py          # reproduce CDC table rows
 python src/frequentist_tests.py # OLS baseline for the DAG tests
 python src/bayes_tests.py       # PyMC models + Savage-Dickey Bayes factors
+python src/prior_sensitivity.py # refit under many priors; headline figures
 python src/run_analysis.py      # legacy weighting + DAG comparison
 ```
 
 PyMC on Windows: `pip install pymc arviz` works. PyTensor may warn that no C
 compiler was found; that only slows sampling. Mention it if it appears rather
-than spending time fixing it.
+than spending time fixing it. If sampling is too slow, `pip install nutpie`
+and pass `--sampler nutpie` to bayes_tests.py or prior_sensitivity.py.
 
 ## Conventions
 
