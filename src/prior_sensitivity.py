@@ -47,6 +47,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+import matplotlib.ticker  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -87,6 +88,7 @@ SERIES = ["#257de0", "#f47230", "#00b894"]
 TEXT = "#191919"
 TEXT_2 = "#666666"
 GUIDE = "#b3b3b3"
+GUIDE_STRONG = "#8c8c8c"
 
 
 # ---------------------------------------------------------------------------
@@ -152,14 +154,22 @@ def plot_bf_vs_width(table: pd.DataFrame, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(8, 5))
     _style(ax)
 
-    # Evidence guides: 1 = no evidence either way; 3 and 10 (and 1/3, 1/10)
-    # are the moderate and strong cutoffs.
-    for y, ls in [(1, "-"), (3, "--"), (1 / 3, "--"), (10, ":"), (1 / 10, ":")]:
-        ax.axhline(y, color=GUIDE, lw=0.8, ls=ls, zorder=0)
-    ax.text(1.0, 10, " strong evidence against the DAG ↑", transform=ax.get_yaxis_transform(),
-            va="bottom", ha="right", color=TEXT_2, fontsize=8.5)
-    ax.text(1.0, 1 / 10, " strong evidence for the DAG ↓", transform=ax.get_yaxis_transform(),
-            va="top", ha="right", color=TEXT_2, fontsize=8.5)
+    # Evidence guides at the conventional cutoffs (Lee & Wagenmakers), each
+    # labeled, so the zones read without knowing the numbers. No gridlines:
+    # they would sit on top of these and be mistaken for them.
+    guides = [
+        (10, "strong evidence against the DAG", "--", GUIDE_STRONG),
+        (3, "moderate against", "--", GUIDE),
+        (1, "no evidence either way", "-", GUIDE),
+        (1 / 3, "moderate for", "--", GUIDE),
+        (1 / 10, "strong evidence for the DAG", "--", GUIDE_STRONG),
+    ]
+    for y, text, ls, color in guides:
+        ax.axhline(y, color=color, lw=0.9, ls=ls, zorder=0)
+        ax.text(1.0, y, text, transform=ax.get_yaxis_transform(),
+                # "against" labels sit above their line, "for" labels below,
+                # so each label is inside the zone it names.
+                va="bottom" if y >= 1 else "top", ha="right", color=TEXT_2, fontsize=8)
 
     bounded = []
     color_i = 0
@@ -187,17 +197,25 @@ def plot_bf_vs_width(table: pd.DataFrame, path: Path) -> None:
     ax.set_xlim(min(WIDTHS) / 1.5, max(WIDTHS) * 6)  # room for direct labels
     ax.set_xlabel("Prior SD on the tested coefficient (wider = vaguer prior)",
                   color=TEXT, fontsize=10)
-    ax.set_ylabel("BF10  (evidence for an effect, i.e. against the DAG)",
+    # Plain-language odds instead of 10^-2 notation. Underneath it is still
+    # BF10 on a log scale: 0.01 = the data favor the DAG 100 to 1.
+    ax.set_ylim(0.003, 20)
+    ax.set_yticks([0.01, 0.1, 1, 10])
+    ax.set_yticklabels(["100 : 1 for", "10 : 1 for", "even", "10 : 1 against"])
+    ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    ax.set_ylabel("Bayes factor: odds the data give for / against the DAG",
                   color=TEXT, fontsize=10)
-    ax.grid(axis="y", color="#eeeeee", lw=0.8, which="major")
     ax.legend(frameon=False, fontsize=9, loc="lower left", labelcolor=TEXT)
 
     title = "Same data, different prior width: the Bayes factor moves"
     fig.suptitle(title, x=0.02, ha="left", color=TEXT, fontsize=13, fontweight="bold")
-    note = "Wider priors push the Bayes factor toward 'no effect' (Lindley's paradox)."
+    note = ("Lower = more support for the DAG. Wider priors push the Bayes factor "
+            "toward 'no effect'\n(Lindley's paradox), even though the estimates "
+            "themselves don't change.")
     if bounded:
         names = ", ".join(f"{t['test']} ({t['dag']})" for t in bounded)
-        note += f"\nNot plotted: {names}, where BF10 > 1,000 at every prior width."
+        note += (f"\nNot plotted: {names}, ruled out at more than 1,000 : 1 "
+                 "under every prior.")
     ax.set_title(note, loc="left", color=TEXT_2, fontsize=9)
     fig.tight_layout()
     fig.savefig(path, dpi=200, bbox_inches="tight")
